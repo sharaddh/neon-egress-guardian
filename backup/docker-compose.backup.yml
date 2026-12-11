@@ -1,0 +1,23 @@
+name: kmj-backup
+
+services:
+  backup:
+    build:
+      context: .
+    image: kmj-erp-backup:local
+    env_file:
+      - .env.backup
+    command: ["backup"]
+    stop_grace_period: 60s
+    volumes:
+      - backup-work:/work
+      - ./keys:/keys:ro
+    restart: "no"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  backup-work:

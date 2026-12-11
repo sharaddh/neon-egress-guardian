@@ -1,0 +1,12 @@
+.keys/
+keys/
+work/
+tmp/
+test/
+*.dump
+*.dump.age
+*.dump.age.sha256
+*.sha256
+.env
+.env.*
+!.env.backup.example

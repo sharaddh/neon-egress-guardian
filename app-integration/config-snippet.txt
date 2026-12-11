@@ -1,0 +1,6 @@
+﻿// server/src/config.ts additions
+MAINTENANCE_MODE: z.string().default("false"),
+MAINTENANCE_RETRY_AFTER: z.preprocess(emptyToUndefined, z.coerce.number().int().positive()).default(120),
+
+export const MAINTENANCE_MODE = /^(1|true|yes|on)$/i.test(env.MAINTENANCE_MODE.trim());
+export const MAINTENANCE_RETRY_AFTER = env.MAINTENANCE_RETRY_AFTER;

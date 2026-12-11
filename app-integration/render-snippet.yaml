@@ -1,0 +1,16 @@
+﻿# render.yaml additions (web service)
+- key: MAINTENANCE_MODE
+  value: "false"
+- key: MAINTENANCE_RETRY_AFTER
+  value: "120"
+
+# render.yaml cron service
+- type: cron
+  name: kmj-neon-egress-watch
+  runtime: docker
+  schedule: "*/10 * * * *"
+  dockerfilePath: ./ops/Dockerfile
+  dockerContext: .
+  plan: starter
+  region: ohio
+  # env vars: see ops/.env.ops.example

@@ -1,0 +1,75 @@
+name: kmj-backup-e2e
+
+services:
+  source-db:
+    image: ${SOURCE_PG_IMAGE:-${PG_IMAGE:-postgres:18.7-alpine}}
+    environment:
+      POSTGRES_USER: kmj
+      POSTGRES_PASSWORD: kmjpass
+      POSTGRES_DB: kmj_source
+      TZ: Asia/Kolkata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kmj -d kmj_source"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - source-data:/var/lib/postgresql
+      - ./test/seed.sql:/docker-entrypoint-initdb.d/010-seed.sql:ro
+
+  target-db:
+    image: ${TARGET_PG_IMAGE:-${PG_IMAGE:-postgres:18.7-alpine}}
+    environment:
+      POSTGRES_USER: kmj
+      POSTGRES_PASSWORD: kmjpass
+      POSTGRES_DB: kmj_restored
+      TZ: Asia/Kolkata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kmj -d kmj_restored"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    volumes:
+      - target-data:/var/lib/postgresql
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  backup:
+    build:
+      context: .
+    image: kmj-erp-backup:e2e
+    depends_on:
+      source-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kmj:kmjpass@source-db:5432/kmj_source
+      DATABASE_URL_UNPOOLED: postgresql://kmj:kmjpass@source-db:5432/kmj_source
+      STORAGE_BACKEND: local
+      STORAGE_LOCAL_DIR: /backups
+      AGE_RECIPIENTS: ${AGE_RECIPIENTS:-}
+      AGE_IDENTITY_FILE: /keys/key.txt
+      REDIS_URL: redis://redis:6379
+      REQUIRE_REDIS_LOCK: "1"
+      REQUIRE_STATUS_UPLOAD: "1"
+      FORCE_DAILY: ${FORCE_DAILY:-1}
+      HOURLY_RETENTION_DAYS: ${HOURLY_RETENTION_DAYS:-7}
+      DAILY_RETENTION_DAYS: ${DAILY_RETENTION_DAYS:-30}
+      TZ: UTC
+    volumes:
+      - backup-data:/backups
+      - age-keys:/keys
+    restart: "no"
+
+volumes:
+  source-data:
+  target-data:
+  backup-data:
+  age-keys:

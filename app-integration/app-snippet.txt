@@ -1,0 +1,9 @@
+﻿// server/src/app.ts additions (mount before routes that write)
+import { maintenance } from "./middleware/maintenance";
+
+// Database cutover guard: while enabled, every /api route returns a retryable
+// 503 so no writes (including provider webhooks) land in the old database
+// mid-move. /api/health and /api/ready stay reachable for deploy verification.
+app.use("/api", maintenance);
+
+app.use("/api/webhooks", webhooks);
